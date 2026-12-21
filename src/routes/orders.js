@@ -8,6 +8,7 @@ const { ORDER_STATUSES } = require('../services/orderStateMachine');
 const orders = require('../services/orderService');
 const S = require('../serializers');
 const { invoiceView } = require('../services/invoiceService');
+const { payOrder } = require('../services/paymentService');
 const { notFound } = require('../errors');
 
 const router = express.Router();
@@ -50,6 +51,16 @@ router.get('/:id/invoice', validate({ params: idParam }), async (req, res) => {
   const invoice = await db('invoices').where({ order_id: order.id }).first();
   if (!invoice) throw notFound('Invoice');
   res.json({ invoice: await invoiceView(db, invoice) });
+});
+
+const paySchema = z.object({
+  method: z.enum(['UPI', 'CARD', 'NETBANKING', 'CASH']),
+  providerRef: z.string().regex(/^[A-Za-z0-9_-]{6,100}$/, 'Reference: 6-100 letters, digits, _ or -').optional(),
+}).strict();
+
+// POST /api/orders/:id/pay  records the payment, marks the order PAID and issues the invoice
+router.post('/:id/pay', validate({ params: idParam, body: paySchema }), async (req, res) => {
+  res.json({ order: await payOrder(req.user, req.valid.params.id, req.valid.body) });
 });
 
 // POST /api/orders/:id/cancel  only before payment (after payment, use a refund)
