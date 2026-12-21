@@ -4,6 +4,8 @@ const cookieParser = require('cookie-parser');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { csrfProtection } = require('./middleware/csrf');
 const csrfRoutes = require('./routes/csrf');
+const authRoutes = require('./routes/auth');
+const { authenticate } = require('./middleware/auth');
 
 const app = express();
 
@@ -20,6 +22,10 @@ app.get('/health', (req, res) => {
 // Every write under /api needs a valid CSRF token (reads are exempt)
 app.use('/api', csrfProtection);
 app.use('/api', csrfRoutes);
+app.use('/api/auth', authRoutes); // register, login, logout: public
+
+// Everything below this line needs a logged-in user
+app.use('/api', authenticate);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
