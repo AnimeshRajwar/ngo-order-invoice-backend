@@ -7,6 +7,8 @@ const { id } = require('../schemas');
 const { ORDER_STATUSES } = require('../services/orderStateMachine');
 const orders = require('../services/orderService');
 const S = require('../serializers');
+const { invoiceView } = require('../services/invoiceService');
+const { notFound } = require('../errors');
 
 const router = express.Router();
 const idParam = z.object({ id });
@@ -40,6 +42,14 @@ router.get('/', validate({
 router.get('/:id', validate({ params: idParam }), async (req, res) => {
   const order = await orders.findAccessibleOrder(db, req.user, req.valid.params.id);
   res.json({ order: await orders.orderDetail(db, order) });
+});
+
+// GET /api/orders/:id/invoice
+router.get('/:id/invoice', validate({ params: idParam }), async (req, res) => {
+  const order = await orders.findAccessibleOrder(db, req.user, req.valid.params.id);
+  const invoice = await db('invoices').where({ order_id: order.id }).first();
+  if (!invoice) throw notFound('Invoice');
+  res.json({ invoice: await invoiceView(db, invoice) });
 });
 
 // POST /api/orders/:id/cancel  only before payment (after payment, use a refund)

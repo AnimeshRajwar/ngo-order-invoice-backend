@@ -34,6 +34,7 @@ app.use('/api/products', require('./routes/products'));
 app.use('/api/addresses', require('./routes/addresses'));
 app.use('/api/cart', require('./routes/cart'));
 app.use('/api/orders', require('./routes/orders'));
+app.use('/api/invoices', require('./routes/invoices'));
 
 app.use(notFoundHandler);
 app.use(errorHandler);

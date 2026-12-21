@@ -53,4 +53,31 @@ async function resetDb() {
   await db.seed.run();
 }
 
-module.exports = { Client, loggedIn, resetDb, db, app };
+let orderSeq = 0;
+
+// Inserts an order (default status PAID) with snapshot items, bypassing the API.
+// lines: [{ sku, qty }]. Returns the order row.
+async function makeOrder(conn, { email = 'asha@example.com', stateCode, status = 'PAID', lines }) {
+  const { priceLines, fromPaise } = require('../src/utils/gst');
+  const customer = await conn('customers').where({ email }).first();
+  const address = await conn('addresses').where({ customer_id: customer.id }).first();
+  const items = [];
+  for (const l of lines) {
+    const p = await conn('products').where({ sku: l.sku }).first();
+    items.push({ product_id: p.id, quantity: l.qty, unit_price: l.price || p.unit_price, hsn_sac: p.hsn_sac, gst_rate: l.rate ?? p.gst_rate });
+  }
+  const priced = priceLines(items);
+  orderSeq += 1;
+  const [order] = await conn('orders').insert({
+    order_no: `ORD-T${Date.now() % 1e8}${orderSeq}`, customer_id: customer.id, billing_address_id: address.id,
+    place_of_supply: stateCode || address.state_code, status, subtotal: fromPaise(priced.subtotal),
+    tax_total: fromPaise(priced.taxTotal), grand_total: fromPaise(priced.grandTotal),
+  }).returning('*');
+  await conn('order_items').insert(priced.lines.map((l) => ({
+    order_id: order.id, product_id: l.product_id, quantity: l.quantity, unit_price: l.unit_price,
+    hsn_sac: l.hsn_sac, gst_rate: l.gst_rate, taxable_value: fromPaise(l.taxable),
+  })));
+  return order;
+}
+
+module.exports = { Client, loggedIn, resetDb, makeOrder, db, app };
