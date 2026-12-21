@@ -30,6 +30,9 @@ app.use('/api', authenticate);
 // ...and every write needs an Idempotency-Key, so a double click or retry cannot run an action twice
 app.use('/api', idempotency);
 
+app.use('/api/products', require('./routes/products'));
+app.use('/api/addresses', require('./routes/addresses'));
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
