@@ -89,8 +89,10 @@ describe('database constraints', () => {
 
   test('rejects an unknown order status', async () => {
     const err = await violation(async (trx) => {
-      const o = await newOrder(trx);
-      await trx('orders').update({ status: 'SHIPPED' }).where({ id: o.id });
+      await trx('orders').insert({
+        order_no: 'ORD-BADSTATUS', customer_id: asha.id, billing_address_id: address.id,
+        place_of_supply: '24', status: 'SHIPPED', subtotal: 100, tax_total: 12, grand_total: 112,
+      });
     });
     expect(err.message).toMatch(/orders_status_chk/);
   });
