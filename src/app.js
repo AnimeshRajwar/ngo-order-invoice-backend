@@ -6,6 +6,7 @@ const { csrfProtection } = require('./middleware/csrf');
 const csrfRoutes = require('./routes/csrf');
 const authRoutes = require('./routes/auth');
 const { authenticate } = require('./middleware/auth');
+const { idempotency } = require('./middleware/idempotency');
 
 const app = express();
 
@@ -26,6 +27,8 @@ app.use('/api/auth', authRoutes); // register, login, logout: public
 
 // Everything below this line needs a logged-in user
 app.use('/api', authenticate);
+// ...and every write needs an Idempotency-Key, so a double click or retry cannot run an action twice
+app.use('/api', idempotency);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
