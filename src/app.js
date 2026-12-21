@@ -33,6 +33,7 @@ app.use('/api', idempotency);
 app.use('/api/products', require('./routes/products'));
 app.use('/api/addresses', require('./routes/addresses'));
 app.use('/api/cart', require('./routes/cart'));
+app.use('/api/orders', require('./routes/orders'));
 
 app.use(notFoundHandler);
 app.use(errorHandler);

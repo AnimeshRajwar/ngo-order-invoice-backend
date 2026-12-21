@@ -1,0 +1,55 @@
+const express = require('express');
+const { z } = require('zod');
+const db = require('../config/db');
+const validate = require('../middleware/validate');
+const { requireRole } = require('../middleware/auth');
+const { id } = require('../schemas');
+const { ORDER_STATUSES } = require('../services/orderStateMachine');
+const orders = require('../services/orderService');
+const S = require('../serializers');
+
+const router = express.Router();
+const idParam = z.object({ id });
+const reasonBody = z.object({ reason: z.string().trim().max(500).optional() }).strict();
+
+// POST /api/orders  checkout: turns the open cart into an order
+router.post('/', validate({ body: z.object({ billingAddressId: id }).strict() }), async (req, res) => {
+  const orderId = await orders.createFromCart(req.user, req.valid.body.billingAddressId);
+  const order = await orders.findAccessibleOrder(db, req.user, orderId);
+  res.status(201).json({ order: await orders.orderDetail(db, order) });
+});
+
+// GET /api/orders  own orders (admins: all, optionally ?customerId=)
+router.get('/', validate({
+  query: z.object({
+    status: z.enum(ORDER_STATUSES).optional(),
+    customerId: id.optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().min(0).default(0),
+  }),
+}), async (req, res) => {
+  const { status, customerId, limit, offset } = req.valid.query;
+  const q = db('orders');
+  if (req.user.role === 'ADMIN') { if (customerId) q.where({ customer_id: customerId }); } else q.where({ customer_id: req.user.id });
+  if (status) q.where({ status });
+  const [{ count }] = await q.clone().count({ count: '*' });
+  const rows = await q.orderBy('id', 'desc').limit(limit).offset(offset);
+  res.json({ orders: rows.map(S.order), total: Number(count), limit, offset });
+});
+
+router.get('/:id', validate({ params: idParam }), async (req, res) => {
+  const order = await orders.findAccessibleOrder(db, req.user, req.valid.params.id);
+  res.json({ order: await orders.orderDetail(db, order) });
+});
+
+// POST /api/orders/:id/cancel  only before payment (after payment, use a refund)
+router.post('/:id/cancel', validate({ params: idParam, body: reasonBody }), async (req, res) => {
+  res.json({ order: await orders.changeStatus(req.user, req.valid.params.id, 'CANCELLED', req.valid.body.reason || 'Cancelled') });
+});
+
+// POST /api/orders/:id/fulfil  admin marks a paid order as delivered
+router.post('/:id/fulfil', requireRole('ADMIN'), validate({ params: idParam, body: reasonBody }), async (req, res) => {
+  res.json({ order: await orders.changeStatus(req.user, req.valid.params.id, 'FULFILLED', req.valid.body.reason || 'Fulfilled') });
+});
+
+module.exports = router;

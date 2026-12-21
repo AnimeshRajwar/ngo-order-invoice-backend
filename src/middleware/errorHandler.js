@@ -25,7 +25,7 @@ const errorHandler = (err, req, res, next) => {
   if (err.code === '23514') {
     return res.status(422).json({ error: { code: 'CONSTRAINT_VIOLATION', message: 'Value breaks a database rule', details: err.constraint } });
   }
-  if (!env.isTest) console.error(err);
+  if (!env.isTest || process.env.DEBUG_ERRORS) console.error(err);
   return res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } });
 };
 
