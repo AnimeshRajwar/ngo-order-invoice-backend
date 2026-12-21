@@ -2,6 +2,8 @@ const express = require('express');
 const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
+const { csrfProtection } = require('./middleware/csrf');
+const csrfRoutes = require('./routes/csrf');
 
 const app = express();
 
@@ -14,6 +16,10 @@ app.use(cookieParser()); // read cookies
 app.get('/health', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
+
+// Every write under /api needs a valid CSRF token (reads are exempt)
+app.use('/api', csrfProtection);
+app.use('/api', csrfRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
