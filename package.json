@@ -1,12 +1,8 @@
 {
   "name": "ngo-order-invoice-backend",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs",
-    "test": "tests"
-  },
+  "description": "Order & GST invoice backend for an NGO running rural education drives",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
@@ -41,5 +37,8 @@
     "jest": "^30.5.2",
     "nodemon": "^3.1.14",
     "supertest": "^7.3.2"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

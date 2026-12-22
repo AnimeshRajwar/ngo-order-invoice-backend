@@ -7,6 +7,8 @@ Table customers {
   is_donor boolean
   password_hash varchar
   role varchar
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table addresses {
@@ -17,6 +19,8 @@ Table addresses {
   state_code char(2)
   pincode char(6)
   is_billing boolean
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table products {
@@ -27,12 +31,16 @@ Table products {
   gst_rate numeric(5,2)
   unit_price numeric(12,2)
   is_active boolean
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table carts {
   id bigint [pk]
   customer_id bigint [ref: > customers.id]
   status varchar
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table cart_items {
@@ -40,6 +48,8 @@ Table cart_items {
   cart_id bigint [ref: > carts.id]
   product_id bigint [ref: > products.id]
   quantity int
+  created_at timestamptz
+  updated_at timestamptz
   indexes { (cart_id, product_id) [unique] }
 }
 
@@ -53,6 +63,8 @@ Table orders {
   subtotal numeric(12,2)
   tax_total numeric(12,2)
   grand_total numeric(12,2)
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table order_items {
@@ -64,6 +76,8 @@ Table order_items {
   hsn_sac varchar(8) [note: 'snapshot copied at order time']
   gst_rate numeric(5,2) [note: 'snapshot copied at order time']
   taxable_value numeric(12,2)
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table order_status_history {
@@ -83,6 +97,8 @@ Table payments {
   method varchar
   provider_ref varchar [unique]
   status varchar
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table invoice_sequences {
@@ -90,6 +106,8 @@ Table invoice_sequences {
   financial_year char(7)
   series_prefix varchar(4)
   last_number int
+  created_at timestamptz
+  updated_at timestamptz
   indexes { (financial_year, series_prefix) [unique] }
 }
 
@@ -106,6 +124,8 @@ Table invoices {
   sgst numeric(12,2)
   igst numeric(12,2)
   total numeric(12,2)
+  created_at timestamptz
+  updated_at timestamptz
   indexes { order_id [unique] }
 }
 
@@ -121,6 +141,8 @@ Table invoice_lines {
   cgst numeric(12,2)
   sgst numeric(12,2)
   igst numeric(12,2)
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table refunds {
@@ -131,17 +153,21 @@ Table refunds {
   reason text
   status varchar
   idempotency_key varchar [unique]
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table credit_notes {
   id bigint [pk]
   credit_note_no varchar(16) [unique]
   invoice_id bigint [ref: > invoices.id]
-  refund_id bigint [ref: > refunds.id]
+  refund_id bigint [unique, ref: - refunds.id]
   taxable_value numeric(12,2)
   cgst numeric(12,2)
   sgst numeric(12,2)
   igst numeric(12,2)
+  created_at timestamptz
+  updated_at timestamptz
 }
 
 Table idempotency_keys {
@@ -152,5 +178,7 @@ Table idempotency_keys {
   request_hash char(64)
   status_code int [null]
   response_body jsonb [null]
+  created_at timestamptz
+  updated_at timestamptz
   indexes { (key, customer_id) [unique] }
 }
