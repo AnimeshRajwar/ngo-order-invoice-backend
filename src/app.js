@@ -35,6 +35,10 @@ app.use('/api/addresses', require('./routes/addresses'));
 app.use('/api/cart', require('./routes/cart'));
 app.use('/api/orders', require('./routes/orders'));
 app.use('/api/invoices', require('./routes/invoices'));
+const { refundRouter, creditNoteRouter } = require('./routes/refunds');
+
+app.use('/api/refunds', refundRouter);
+app.use('/api/credit-notes', creditNoteRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

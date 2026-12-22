@@ -9,6 +9,8 @@ const orders = require('../services/orderService');
 const S = require('../serializers');
 const { invoiceView } = require('../services/invoiceService');
 const { payOrder } = require('../services/paymentService');
+const refundService = require('../services/refundService');
+const { requestSchema } = require('./refunds');
 const { notFound } = require('../errors');
 
 const router = express.Router();
@@ -61,6 +63,19 @@ const paySchema = z.object({
 // POST /api/orders/:id/pay  records the payment, marks the order PAID and issues the invoice
 router.post('/:id/pay', validate({ params: idParam, body: paySchema }), async (req, res) => {
   res.json({ order: await payOrder(req.user, req.valid.params.id, req.valid.body) });
+});
+
+// POST /api/orders/:id/refunds  ask for a full or partial refund (waits for admin approval)
+router.post('/:id/refunds', validate({ params: idParam, body: requestSchema }), async (req, res) => {
+  const refund = await refundService.requestRefund(req.user, req.valid.params.id, req.valid.body, req.get('Idempotency-Key'));
+  res.status(201).json({ refund });
+});
+
+// GET /api/orders/:id/refunds
+router.get('/:id/refunds', validate({ params: idParam }), async (req, res) => {
+  const order = await orders.findAccessibleOrder(db, req.user, req.valid.params.id);
+  const rows = await db('refunds').where({ order_id: order.id }).orderBy('id');
+  res.json({ refunds: await Promise.all(rows.map((r) => refundService.refundView(db, r.id))) });
 });
 
 // POST /api/orders/:id/cancel  only before payment (after payment, use a refund)
